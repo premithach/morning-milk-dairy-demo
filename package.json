@@ -1,1 +1,1 @@
-{"name":"morning-milk","private":true,"type":"module","scripts":{"start":"node local.mjs","test":"node --test","build":"node build.mjs"}}
+{"name":"morning-milk","private":true,"type":"module","scripts":{"start":"node --env-file-if-exists=.env local.mjs","test":"node --test","build":"node build.mjs"}}

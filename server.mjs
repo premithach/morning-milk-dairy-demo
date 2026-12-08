@@ -168,16 +168,17 @@ function changeAdmin(state,now,input){
 async function razor(env,path,body){
   const response=await fetch('https://api.razorpay.com/v1/'+path,{
     method:body?'POST':'GET',headers:{Authorization:'Basic '+btoa(env.RAZORPAY_KEY_ID+':'+env.RAZORPAY_KEY_SECRET),
-      'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined
-  });
-  requireThat(response.ok,'Razorpay test API could not complete the request',502);
+      'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined,signal:AbortSignal.timeout(8000)
+  }).catch(()=>{throw new Fault('Razorpay test API could not be reached',500);});
+  requireThat(![401,403].includes(response.status),'Razorpay rejected the test credentials or API access',401);
+  requireThat(response.ok,'Razorpay test API could not complete the request',500);
   return response.json();
 }
 async function payment(env,key,path,input){
   if(path==='quote'){
     return transact(env,(state,now)=>{
       const [,c]=actor(state,key,now,'consumer');
-      requireThat(int(input.amount,1000,10000000),'Recharge between ₹10 and ₹100,000');
+      requireThat(int(input.amount,100,10000000),'Recharge between ₹1 and ₹100,000');
       return {offer:offerFor(state.offers,c,'recharge',date(now),input.amount)};
     });
   }
@@ -185,7 +186,7 @@ async function payment(env,key,path,input){
   if(path==='order'){
     const draft=await transact(env,(state,now)=>{
       const [,c]=actor(state,key,now,'consumer');
-      requireThat(int(input.amount,1000,10000000),'Recharge between ₹10 and ₹100,000');
+      requireThat(int(input.amount,100,10000000),'Recharge between ₹1 and ₹100,000');
       const offer=offerFor(state.offers,c,'recharge',date(now),input.amount);
       requireThat((input.offerId||null)===(offer?.id||null)&&Number(input.saving||0)===(offer?.saving||0),'Quote changed. Preview the recharge again.',409);
       return {customer:c.id,amount:input.amount,offer};
@@ -197,9 +198,10 @@ async function payment(env,key,path,input){
       requireThat(c.id===draft.customer,'Access denied',403);
       state.payments[order.id]=draft;
     });
-    return {id:order.id,amount:draft.amount,key:env.RAZORPAY_KEY_ID};
+    return {order_id:order.id,amount:draft.amount,currency:'INR',key:env.RAZORPAY_KEY_ID};
   }
   const orderId=input.razorpay_order_id, paymentId=input.razorpay_payment_id;
+  requireThat(typeof orderId==='string'&&typeof paymentId==='string'&&typeof input.razorpay_signature==='string','Missing payment verification fields');
   requireThat(/^order_[A-Za-z0-9]+$/.test(orderId)&&/^pay_[A-Za-z0-9]+$/.test(paymentId),'Invalid payment reference');
   requireThat(match(await sign(env.RAZORPAY_KEY_SECRET,orderId+'|'+paymentId),input.razorpay_signature),'Invalid payment signature');
   const order=await transact(env,(state,now)=>{

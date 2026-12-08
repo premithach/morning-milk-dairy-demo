@@ -84,7 +84,7 @@ function consumer(){
   if(tab==='Wallet'){
     body=card('Prepaid wallet',`<div class="amount">${money(c.balance)}</div>`+
       (c.low?'<span class="pill warning">Balance covers less than two delivery days</span>':'')+
-      form('quote',field('Recharge amount (₹)','amount','number',quote?.amount/100||2000,'required min="10" max="100000" step=".01"')+submit('Preview recharge'))+
+      form('quote',field('Recharge amount (₹)','amount','number',quote?.amount/100||2000,'required min="1" max="100000" step=".01"')+submit('Preview recharge'))+
       (quote?`<p>Pay ${money(quote.amount)}. ${quote.offer?esc(quote.offer.name)+' adds '+money(quote.offer.saving)+' in wallet credit.':'No bonus on this recharge.'}</p>`+
       button('Open Razorpay test checkout','data-click="checkout" '+(c.payReady?'':'disabled')):'')+
       (paymentProof?button('Verify payment again','data-click="verify"'):'')+
@@ -227,12 +227,19 @@ async function checkout(){
     script.onload=resolve;script.onerror=()=>reject(new Error('Razorpay Checkout could not load'));document.head.append(script);
   });
   const order=await api('payment/order',{amount:quote.amount,offerId:quote.offer?.id,saving:quote.offer?.saving});
-  new window.Razorpay({key:order.key,order_id:order.id,amount:order.amount,currency:'INR',name:'Morning Milk',
+  let paymentFailed=false;
+  const modal=new window.Razorpay({key:order.key,order_id:order.order_id,amount:order.amount,currency:order.currency,name:'Morning Milk',
+    modal:{ondismiss:()=>{if(!paymentFailed)notify('Checkout cancelled');}},
     description:'Test wallet recharge',handler:async response=>{
       paymentProof=response;
       localStorage.setItem('mm.payment.'+session.user.id,JSON.stringify(response));
       try{await verify();}catch(error){render();notify(error.message,true);}
-    }}).open();
+    }});
+  modal.on('payment.failed',result=>{
+    paymentFailed=true;
+    notify(result.error?.description||'Test payment failed. Try again.',true);
+  });
+  modal.open();
 }
 async function verify(){
   const result=await api('payment/verify',paymentProof);

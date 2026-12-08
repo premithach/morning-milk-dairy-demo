@@ -63,8 +63,3 @@ The wallet reward after seven successful deliveries gives an early, tangible rea
 ### 8. What was cut and what comes next?
 
 I chose an installable web app to serve all three roles from one codebase. The demo has one recurring subscription per household plus add-ons, a rolling calendar, on-request status reconciliation and GPS proof. I left out complaints, push notifications, bottle returns, cash collection, route reordering, referral mechanics, native packages and a monthly statement. With another week I'd add checkout webhooks, scheduled closeout, complaint-to-refund handling and cold-chain returns. I'd also add device-level offline tests and move from the shared demo row to indexed tables for larger routes.
-
-## AI use
-
-OpenAI Codex helped design and implement the app, write the tests and document the operating choices. The source has separate commits for business rules, the backend, the interface and verification.
-

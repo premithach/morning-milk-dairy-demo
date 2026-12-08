@@ -61,7 +61,7 @@ function consumer(state,c,day,next,now){
   const sub=c.subscriptions.filter(s=>s.from<=next).sort((a,b)=>b.from.localeCompare(a.from))[0];
   const perDay=(state.products.find(p=>p.id===sub?.product)?.price||0)*(sub?.qty||0);
   return {balance:c.balance,ledger:c.ledger.slice(0,100),calendar,subscriptions:c.subscriptions,sub,
-    instructions:c.instructions,tomorrow,streak:streak(state,c,day),rewards:c.rewards,
+    instructions:c.instructions,tomorrowStop:tomorrow,streak:streak(state,c,day),rewards:c.rewards,
     low:perDay>0&&c.balance<2*perDay,offers:state.offers.filter(o=>o.active&&o.start<=day&&day<=o.end&&(o.eligibility==='all'||c.newCustomer)).map(publicOffer),
     deliveryOffer:tomorrow?.total?offerFor(state.offers,c,'delivery',plus(day,1),tomorrow.total):null};
 }

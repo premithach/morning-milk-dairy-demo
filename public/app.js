@@ -56,7 +56,7 @@ function login(){
     submit('Open dashboard'))+'<small>Test accounts only. The form fills a demo phone when you select a role.</small>')+'</div>';
 }
 function consumer(){
-  const c=view, p=c.sub, tomorrow=c.tomorrow, locked=c.next!==c.tomorrow;
+  const c=view, p=c.sub, tomorrow=c.tomorrowStop, locked=c.next!==c.tomorrow;
   const nav=tabs(['Home','Subscription','Wallet','Calendar']);
   let body='';
   if(tab==='Home'){
